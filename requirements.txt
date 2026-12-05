@@ -1,0 +1,2 @@
+psutil>=6,<8
+keyring>=25,<26

@@ -9,7 +9,7 @@ O jogador precisa comparar picks, runas e builds sem transcrever screenshots ou 
 ## Escopo fechado desta entrega
 Janela desktop simples; detecção automática do cliente via processo e lockfile; leitura somente GET; identificação local pelo cellId na seleção e nome ativo no pós-jogo; catálogo Data Dragon pt_BR; opções de campeões, página de runas e builds via API OpenAI na seleção; leitura do placar final confirmado; chat contextual fora da partida; custo limitado por quantidade de solicitações; modo demonstração sem rede ou chave; chave em cofre Windows opcional; documentação e testes.
 
-Não inclui overlay, screenshots/OCR, importação automática de runas, cliques no cliente, rastreamento inimigo oculto, timers de ultimate/feitiços, análise tática ao vivo, estatísticas de win rate, replay, voz, app móvel ou garantia de aprovação Riot. Pós-jogo é resumo das amostras observadas, não análise de replay nem resultado final garantido.
+Não inclui overlay, screenshots/OCR, importação automática de runas, cliques no cliente, rastreamento inimigo oculto, timers de ultimate/feitiços, análise tática ao vivo, estatísticas de win rate, replay, voz, app móvel ou garantia de aprovação Riot. Pós-jogo utiliza o placar final do cliente quando disponível.
 
 ## Atores e casos de uso
 - Jogador: configurar chave/modelo; iniciar observação; comparar opções de draft; fazer perguntas; revisar partida; pausar; demonstrar interface sem LoL.
@@ -32,12 +32,12 @@ RF03 QUANDO uma nova seleção for iniciada, o sistema DEVE descartar recomenda�
 RF04 ONDE uma função ou campeão não estiver disponível, o sistema DEVE marcar desconhecido e proibir inferência pela ordem da lista.
 RF05 QUANDO o usuário ativar sugestões automáticas, o sistema DEVE aguardar estabilidade do draft antes de chamar a IA e limitar a frequência.
 RF06 ENQUANTO uma partida estiver ativa ou houver estado incerto de conexão, o sistema NÃO DEVE permitir coaching por IA.
-RF07 QUANDO o fim da partida for confirmado, o sistema DEVE disponibilizar revisão baseada apenas nas amostras observadas.
+RF07 QUANDO o fim da partida for confirmado, o sistema DEVE disponibilizar revisão baseada apenas no placar final recebido.
 RF08 QUANDO o usuário solicitar uma recomendação, o sistema DEVE fornecer alternativas e motivos, sem apresentar uma escolha como ordem obrigatória.
 RF09 QUANDO o patch do jogo divergir do catálogo, o sistema DEVE informar a divergência e não afirmar valores atuais como confirmados.
 RF10 QUANDO a IA retornar IDs de itens inexistentes no catálogo, o sistema DEVE rejeitar a recomendação, sem exibi-la como válida.
 RF11 QUANDO as credenciais forem salvas, o sistema DEVE usar exclusivamente o cofre do Windows; falhas não podem cair para texto simples.
-RF12 QUANDO alcançar o limite configurado de chamadas, o sistema DEVE bloquear novas chamadas, inclusive manuais, até reinício explícito de sessão/nova partida.
+RF12 QUANDO alcançar o limite de dez tentativas de chamadas, o sistema DEVE bloquear novas chamadas, inclusive manuais, até reinício explícito de sessão/nova partida.
 RF13 QUANDO uma resposta chegar para um contexto substituído, o sistema DEVE descartá-la.
 RF14 QUANDO demonstrar o programa, o sistema DEVE usar exclusivamente dados fictícios e não acessar APIs.
 RF15 QUANDO serializar contexto para OpenAI, o sistema DEVE remover nomes, PUUIDs, tokens LCU e qualquer dado não necessário ao coaching.
