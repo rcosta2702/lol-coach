@@ -6,10 +6,10 @@ Uma janela em português para preparar a seleção e revisar a partida. O Rota i
 
 1. Entre na [compilação para Windows](https://github.com/rcosta2702/lol-coach/actions/workflows/windows.yml). Abra a execução verde mais recente e baixe **Rota-Windows-x64** em **Artifacts**. O download pelo GitHub Actions requer login.
 2. Extraia o ZIP e abra **Rota.exe**. **Demonstração** abre uma prévia offline. O executável é portátil e não tem assinatura digital.
-3. Para usar a IA, abra **Configuração**, informe uma chave da API da OpenAI e um modelo disponível no seu projeto com suporte à Responses API e saída JSON. A cobrança é por uso e separada do ChatGPT Plus. A opção de guardar a chave usa o cofre do Windows.
+3. Abra **Preparar IA → Instalar Ollama para Windows**, conclua a instalação e abra o Ollama. Volte ao Rota e clique em **Baixar modelo (2,5 GB)**. Quando aparecer **Modelo pronto**, feche essa janela. Nas próximas vezes basta abrir o Ollama e o Rota.
 4. Abra o cliente do LoL e clique em **Acompanhar**. Durante uma seleção de Summoner’s Rift, o Rota pode sugerir picks enquanto seu campeão estiver aberto e preparar runas e compras após sua escolha. Use o campo inferior para uma dúvida específica. A sugestão automática pode ser desmarcada.
 
-O limite é de dez tentativas de consulta por partida ou sessão iniciada explicitamente. O aplicativo envia à OpenAI os campeões, a composição, o catálogo, a pergunta e, na revisão, itens e placar. O texto digitado é enviado como escrito. Nick, PUUID e token local não integram o contexto coletado. Configuração local em %LOCALAPPDATA%/LolCoach. Se o LoL ou a seleção não forem reconhecidos, a janela informa a indisponibilidade e volta a tentar.
+As recomendações são geradas pelo Qwen3 4B em seu computador, sem assinatura ou cobrança por consulta. O Rota fala com o Ollama em 127.0.0.1. A internet é usada para instalar o modelo e consultar o catálogo público da Riot. Mantenha o driver NVIDIA atualizado. O tempo de resposta depende da memória disponível, do tamanho da seleção e de outros programas usando a GPU.
 
 ## Projeto
 

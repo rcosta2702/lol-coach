@@ -13,7 +13,7 @@ jobs:
       - run: python -m pip install -r requirements.txt "pyinstaller>=6.13,<7"
       - run: python -m unittest discover -s tests -v
       - run: python icon.py
-      - run: python -m PyInstaller --onefile --windowed --name Rota --icon rota.ico --add-data "rota.ico:." --hidden-import keyring.backends.Windows rota.pyw
+      - run: python -m PyInstaller --onefile --windowed --name Rota --icon rota.ico --add-data "rota.ico:." rota.pyw
       - name: Abrir demonstração no executável
         shell: pwsh
         run: |
@@ -25,3 +25,14 @@ jobs:
           name: Rota-Windows-x64
           path: dist/Rota.exe
           if-no-files-found: error
+  inference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Executar Ollama local com dados fictícios
+        run: |
+          docker run -d --name rota-ollama -e OLLAMA_NO_CLOUD=1 -p 127.0.0.1:11434:11434 ollama/ollama
+          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          docker exec rota-ollama ollama pull qwen3:4b
+          PYTHONPATH=. python tests/inference_smoke.py

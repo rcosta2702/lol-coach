@@ -1,10 +1,9 @@
-import json
-import os
+import webbrowser
 import queue
 import threading
 import time
 import tkinter as tk
-from pathlib import Path
+from . import local
 from tkinter import ttk
 from tkinter.scrolledtext import ScrolledText
 from .coaching import Catalog, recommend
@@ -15,7 +14,6 @@ BASE = "#101922"
 PANEL = "#192936"
 INK = "#ecf3ee"
 MINT = "#87dfc0"
-SETTINGS = Path(os.getenv("LOCALAPPDATA") or Path.home()) / "LolCoach" / "settings.json"
 DEMO = """VEIGAR  ·  MEIO     /     seleção fictícia
 
 Contra Fizz, a Jaula ganha valor quando ele já gastou o E. Use o Q para farmar e deixe o Nautilus iniciar a troca.
@@ -23,18 +21,6 @@ Contra Fizz, a Jaula ganha valor quando ele já gastou o E. Use o Q para farmar 
 Compare dano e sobrevivência no segundo item. Se o primeiro avanço do Fizz estiver decidindo a luta, a opção defensiva ganha prioridade.
 
 Esta prévia é fixa e funciona sem chave ou conexão."""
-
-
-def read_model():
-    try:
-        return json.loads(SETTINGS.read_text())["model"]
-    except (OSError, ValueError, KeyError):
-        return "gpt-4.1-mini"
-
-
-def vault():
-    from keyring.backends.Windows import WinVaultKeyring
-    return WinVaultKeyring()
 
 
 class Window:
@@ -51,15 +37,8 @@ class Window:
         self.busy = False
         self.history = ""
         self.catalog = Catalog()
-        self.model = tk.StringVar(value=read_model())
-        self.key = tk.StringVar(value=os.getenv("OPENAI_API_KEY", ""))
-        try:
-            saved = vault().get_password("RotaLoLCoach", "openai")
-            if saved:
-                self.key.set(saved)
-        except Exception:
-            pass
-        self.remember = tk.BooleanVar(value=False)
+        self.setup_busy = False
+        self.setup_status = tk.StringVar(value="Qwen3 4B • executado pelo Ollama neste PC")
         self.auto = tk.BooleanVar(value=True)
         self.status = tk.StringVar(value="Pronto para acompanhar")
         self.usage = tk.StringVar(value="")
@@ -80,13 +59,13 @@ class Window:
         ttk.Button(bar, text="Acompanhar", style="Accent.TButton", command=self.start).pack(side="left")
         ttk.Button(bar, text="Pausar", command=self.pause).pack(side="left", padx=5)
         ttk.Button(bar, text="Demonstração", command=self.demo).pack(side="left")
-        ttk.Button(bar, text="Configuração", command=self.settings).pack(side="right")
+        ttk.Button(bar, text="Preparar IA", command=self.settings).pack(side="right")
         ttk.Checkbutton(panel, text="Sugerir ao estabilizar a seleção", variable=self.auto).pack(anchor="w")
         tk.Label(panel, textvariable=self.status, bg=BASE, fg=MINT, font=("Segoe UI", 11)).pack(anchor="w", pady=5)
         self.output = ScrolledText(panel, wrap="word", font=("Segoe UI", 12), bg=PANEL, fg=INK,
                                    relief="flat", padx=16, pady=12)
         self.output.pack(fill="both", expand=True)
-        self.write("Abra Configuração para inserir sua chave da OpenAI ou experimente a demonstração.")
+        self.write("Na primeira vez, abra Preparar IA. Com o modelo instalado, clique em Acompanhar.")
         footer = tk.Frame(panel, bg=BASE)
         footer.pack(fill="x", pady=8)
         self.question = ttk.Entry(footer, font=("Segoe UI", 11))
@@ -100,29 +79,37 @@ class Window:
 
     def settings(self):
         win = tk.Toplevel(self.root)
-        win.title("Configuração • Rota")
+        win.title("Preparar IA • Rota")
         win.transient(self.root)
         frame = ttk.Frame(win, padding=18)
         frame.pack()
-        for title, var, mask in [("Modelo da API", self.model, ""), ("Chave da OpenAI", self.key, "•")]:
-            ttk.Label(frame, text=title).pack(anchor="w")
-            ttk.Entry(frame, textvariable=var, show=mask, width=44).pack(fill="x", pady=4)
-        ttk.Checkbutton(frame, text="Guardar chave no cofre do Windows", variable=self.remember).pack(anchor="w")
-        ttk.Label(frame, text="A seleção, o placar final e o texto que você enviar vão para a OpenAI.\nA API tem cobrança separada do ChatGPT Plus.").pack(pady=10)
-        def save():
+        ttk.Label(frame, textvariable=self.setup_status, wraplength=410).pack(anchor="w", pady=6)
+        ttk.Button(frame, text="1. Instalar Ollama para Windows", command=lambda:
+                   webbrowser.open("https://ollama.com/download/windows")).pack(fill="x", pady=3)
+        ttk.Button(frame, text="2. Baixar modelo (2,5 GB)", command=lambda: self.prepare(True)).pack(fill="x", pady=3)
+        ttk.Button(frame, text="Verificar instalação", command=lambda: self.prepare(False)).pack(fill="x", pady=3)
+        ttk.Label(frame, text="Após o download, as consultas rodam no computador.").pack(pady=8)
+
+    def prepare(self, pull):
+        if self.setup_busy:
+            return
+        self.setup_busy = True
+        self.setup_status.set("Conectando ao Ollama…")
+        def work():
+            def report(text):
+                self.events.put(("setup", 0, False, text))
             try:
-                SETTINGS.parent.mkdir(exist_ok=True, parents=True)
-                SETTINGS.write_text(json.dumps({"model": self.model.get().strip()}))
-                if self.remember.get():
-                    vault().set_password("RotaLoLCoach", "openai", self.key.get().strip())
-                elif os.name == "nt":
-                    store = vault()
-                    if store.get_password("RotaLoLCoach", "openai"):
-                        store.delete_password("RotaLoLCoach", "openai")
+                if pull:
+                    local.download(report)
+                else:
+                    local.verify()
+                msg = "Modelo pronto. Feche esta janela e clique em Acompanhar."
+            except ValueError as exc:
+                msg = str(exc)
             except Exception:
-                self.status.set("Falha ao salvar configuração. Confira o cofre do Windows.")
-            win.destroy()
-        ttk.Button(frame, text="Salvar", command=save).pack(anchor="e")
+                msg = "Falha ao preparar o modelo. Confira o Ollama e tente novamente."
+            self.events.put(("setup", 0, True, msg))
+        threading.Thread(target=work, daemon=True).start()
 
     def write(self, text):
         self.output.configure(state="normal")
@@ -164,11 +151,6 @@ class Window:
         threading.Thread(target=watch, daemon=True).start()
 
     def ask(self, auto=False):
-        key, model = self.key.get().strip(), self.model.get().strip()
-        if not (key and model):
-            if not auto:
-                self.settings()
-            return
         if self.busy or not self.state.reserve(auto):
             return
         self.busy = True
@@ -184,7 +166,7 @@ class Window:
                 cat = self.catalog.load(context.get("patch_cliente", ""))
                 if stop.is_set() or Riot().poll() != (phase, context, match):
                     raise ValueError("Contexto mudou. Aguarde a próxima leitura.")
-                answer = recommend(key, model, phase, context, cat, question, previous)
+                answer = recommend(phase, context, cat, question, previous)
                 notice = "" if cat["patch_confere"] else " • patch do cliente não confirmado"
                 msg = f"Catálogo {cat['versao']}{notice}\n\n{answer}"
                 if stop.is_set() or Riot().poll() != (phase, context, match):
@@ -201,6 +183,11 @@ class Window:
     def tick(self):
         while not self.events.empty():
             kind, epoch, stamp, payload = self.events.get()
+            if kind == "setup":
+                self.setup_status.set(payload)
+                if stamp:
+                    self.setup_busy = False
+                continue
             if kind == "reply":
                 self.busy = False
             if epoch != self.epoch:
