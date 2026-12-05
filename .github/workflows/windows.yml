@@ -33,6 +33,6 @@ jobs:
       - name: Executar Ollama local com dados fictícios
         run: |
           docker run -d --name rota-ollama -e OLLAMA_NO_CLOUD=1 -p 127.0.0.1:11434:11434 ollama/ollama
-          curl --retry 15 --retry-connrefused --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
+          curl --retry 15 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:11434/api/version
           docker exec rota-ollama ollama pull qwen3:4b
           PYTHONPATH=. python tests/inference_smoke.py
